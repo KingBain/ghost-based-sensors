@@ -44,7 +44,7 @@ jobs:
       uses: gccloudone-aurora-collab/falco-actions/start@main
       with:
         mode: analyze
-        sysdig-version: "sha256:846fa88ba4dd0c4103196d4fc796e43aa4de2573453494f24e41fb300593cce5"
+        sysdig-version: "latest"
         custom-rule-file: '.github/falco/rules/custom_rules.yaml'
         verbose: true
 
