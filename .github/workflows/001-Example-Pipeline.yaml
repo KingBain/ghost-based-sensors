@@ -12,6 +12,34 @@ jobs:
       contents: read
       actions: read
     steps:
+    
+    - name: Check eBPF Support
+      shell: bash
+      run: |
+        echo "=== Kernel Version ==="
+        uname -a
+
+        echo "=== Install BPF Tools ==="
+        sudo apt-get update
+        sudo apt-get install -y linux-tools-common \
+          linux-tools-$(uname -r)
+
+        echo "=== BTF Support ==="
+        ls -lh /sys/kernel/btf/vmlinux || true
+
+        echo "=== Kernel BPF Configuration ==="
+        grep -E 'CONFIG_(BPF|BPF_SYSCALL|BPF_JIT|DEBUG_INFO_BTF|BPF_EVENTS)=' \
+          /boot/config-$(uname -r) || true
+
+        echo "=== BPF Feature Probe ==="
+        sudo bpftool feature probe kernel
+
+        echo "=== Kernel Lockdown ==="
+        sudo cat /sys/kernel/security/lockdown || true
+
+        echo "=== Unprivileged BPF ==="
+        sysctl kernel.unprivileged_bpf_disabled || true
+
     - name: Start Sysdig System Capture
       uses: gccloudone-aurora-collab/falco-actions/start@main
       with:
