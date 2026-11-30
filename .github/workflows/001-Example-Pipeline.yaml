@@ -16,7 +16,7 @@ jobs:
       uses: gccloudone-aurora-collab/falco-actions/start@be16961a329a63cf2dbaadad83ac5efc6c4bd6b8
       with:
         mode: analyze
-        sysdig-version: "sha256:c63ec30ce5db5b0d934343028031bba32b81cb7cb3f82e82d87b72c9b1694922"
+        sysdig-version: "sha256:740a122ba3ab923467c09a25725cdc5b530d93345f00cc1ced1b4a32bd9c52a9"
         custom-rule-file: '.github/falco/rules/custom_rules.yaml'
 
 
