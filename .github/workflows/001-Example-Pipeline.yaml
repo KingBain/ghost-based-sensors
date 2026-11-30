@@ -38,6 +38,7 @@ jobs:
       uses: gccloudone-aurora-collab/falco-actions/stop@main
       with:
         mode: analyze
+        verbose: true
         
     - name: Snapshot Node.js Packages
       shell: bash
