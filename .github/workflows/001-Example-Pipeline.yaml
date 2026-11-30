@@ -1,20 +1,37 @@
 ---
-#001-Example-Pipeline.yaml
+# 001-Example-Pipeline.yaml
 name: Ghost Based Sensors Example
 
 on:
   workflow_dispatch:
 
+env:
+  SYSDIG_IMAGE: ghcr.io/gccloudone-aurora-collab/sysdig-modern-bpf
+  SYSDIG_VERSION: 'latest'
+  SYSDIG_LOG_LEVEL: 'warning'
+
+  FALCO_IMAGE: falcosecurity/falco
+  FALCO_VERSION: 'lates'
+  FALCO_LOG_LEVEL: 'warning'
+
+  SENSOR_VERBOSE: 'false'
+
 jobs:
   fish:
     runs-on: ubuntu-latest
+
     permissions:
       contents: read
       actions: read
+
+    outputs:
+      sysdig-image-ref: ${{ steps.sensor.outputs.sysdig-image-ref }}
+
     steps:
-    
+
     - name: Check eBPF Support
       shell: bash
+      continue-on-error: true
       run: |
         echo "=== Kernel Version ==="
         uname -a
@@ -41,91 +58,121 @@ jobs:
         sysctl kernel.unprivileged_bpf_disabled || true
 
     - name: Start Sysdig System Capture
+      id: sensor
       uses: gccloudone-aurora-collab/falco-actions/start@main
       with:
         mode: analyze
-        sysdig-version: "latest"
-        custom-rule-file: '.github/falco/rules/custom_rules.yaml'
-        verbose: true
+        sysdig-image: ${{ env.SYSDIG_IMAGE }}
+        sysdig-version: ${{ env.SYSDIG_VERSION }}
+        sysdig-log-level: ${{ env.SYSDIG_LOG_LEVEL }}
+        verbose: ${{ env.SENSOR_VERBOSE }}
 
-# BEGIN - Normal Pipeline Workload
+    # BEGIN - Normal Pipeline Workload
+
     - name: Checkout repository
       uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      with:
+        persist-credentials: false
 
     - name: Count for 10 seconds
       run: |
-        echo "Counting for 10 seconds…"
+        echo "Counting for 10 seconds..."
         for i in $(seq 1 10); do
           echo "  → $i"
           sleep 1
         done
 
-# END - Normal Pipeline Workload
+    # END - Normal Pipeline Workload
 
     - name: Stop Sysdig System Capture
+      if: ${{ always() && steps.sensor.outcome == 'success' }}
       uses: gccloudone-aurora-collab/falco-actions/stop@main
       with:
         mode: analyze
-        verbose: true
-        
+        sysdig-log-level: ${{ env.SYSDIG_LOG_LEVEL }}
+        verbose: ${{ env.SENSOR_VERBOSE }}
+
     - name: Snapshot Node.js Packages
       shell: bash
       run: |
-        echo "Recording Node.js packages…" >&2
+        echo "Recording Node.js packages..." >&2
         if command -v npm &>/dev/null; then
           npm ls --json --depth=0 > node-packages.json
         else
           echo "npm not found, skipping Node snapshot" >&2
         fi
-      
+
     - name: Get changed files
       id: changed-files
       uses: tj-actions/changed-files@ed68ef82c095e0d48ec87eccea555d944a631a4c # v46
+      with:
+        separator: "\n"
 
-    - name: Save changed‑files list
+    - name: Save changed-files list
       env:
         ALL_CHANGED_FILES: ${{ steps.changed-files.outputs.all_changed_files }}
       run: |
-        # Write each changed file on its own line
-        printf "%s\n" ${ALL_CHANGED_FILES} > changed-files.txt    
+        printf '%s\n' "$ALL_CHANGED_FILES" > changed-files.txt
 
     - name: Snapshot Python Packages
       shell: bash
       run: |
-        echo "Recording Python packages…" >&2
+        echo "Recording Python packages..." >&2
         if command -v pip &>/dev/null; then
           pip list --format=json > python-packages.json
         else
           echo "pip not found, skipping Python snapshot" >&2
         fi
-      
+
     - name: Upload Pipeline Manifests
       if: always()
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: package-manifests
         path: |
           node-packages.json
           python-packages.json
           changed-files.txt
-          
+
   sauce:
-    needs: fish 
+    needs: fish
     runs-on: ubuntu-latest
+
     permissions:
       contents: read
       actions: read
+
     steps:
+
+    - name: Checkout repository
+      uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      with:
+        persist-credentials: false
+
     - name: Analyze
       uses: gccloudone-aurora-collab/falco-actions/analyze@main
       with:
-        falco-version: 'sha256:ba05dfb209cc1c2e912ce116d230b5f59c4542e7286f05b663c499066d5d6a42'
+        sysdig-image-ref: ${{ needs.fish.outputs.sysdig-image-ref }}
+        sysdig-log-level: ${{ env.SYSDIG_LOG_LEVEL }}
+
+        falco-image: ${{ env.FALCO_IMAGE }}
+        falco-version: ${{ env.FALCO_VERSION }}
+        falco-log-level: ${{ env.FALCO_LOG_LEVEL }}
+        falco-priority: ${{ env.FALCO_PRIORITY }}
+
+        cicd-rules: 'false'
         custom-rule-file: '.github/falco/rules/custom_rules.yaml'
-        
+
+        extract-connections: 'true'
+        extract-processes: 'true'
+        extract-written-files: 'true'
+        extract-dns: 'true'
+        extract-containers: 'true'
+        extract-chisels: 'true'
+        extract-hashes: 'true'
+
+        verbose: ${{ env.SENSOR_VERBOSE }}
+
   repo-scan:
     needs: sauce
     uses: ./.github/workflows/000-Scan-Analysis.yaml
-
-
-
-
