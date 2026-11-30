@@ -11,8 +11,9 @@ env:
   SYSDIG_LOG_LEVEL: 'warning'
 
   FALCO_IMAGE: falcosecurity/falco
-  FALCO_VERSION: 'lates'
+  FALCO_VERSION: 'latest'
   FALCO_LOG_LEVEL: 'warning'
+  FALCO_PRIORITY: 'debug'
 
   SENSOR_VERBOSE: 'false'
 
