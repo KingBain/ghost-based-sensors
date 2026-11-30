@@ -13,7 +13,7 @@ jobs:
       actions: read
     steps:
     - name: Start Sysdig System Capture
-      uses: gccloudone-aurora-collab/falco-actions/start@be16961a329a63cf2dbaadad83ac5efc6c4bd6b8
+      uses: gccloudone-aurora-collab/falco-actions/start@main
       with:
         mode: analyze
         sysdig-version: "sha256:740a122ba3ab923467c09a25725cdc5b530d93345f00cc1ced1b4a32bd9c52a9"
@@ -35,7 +35,7 @@ jobs:
 # END - Normal Pipeline Workload
 
     - name: Stop Sysdig System Capture
-      uses: gccloudone-aurora-collab/falco-actions/stop@be16961a329a63cf2dbaadad83ac5efc6c4bd6b8
+      uses: gccloudone-aurora-collab/falco-actions/stop@main
       with:
         mode: analyze
         
@@ -88,7 +88,7 @@ jobs:
       actions: read
     steps:
     - name: Analyze
-      uses: gccloudone-aurora-collab/falco-actions/analyze@be16961a329a63cf2dbaadad83ac5efc6c4bd6b8
+      uses: gccloudone-aurora-collab/falco-actions/analyze@main
       with:
         falco-version: 'sha256:ba05dfb209cc1c2e912ce116d230b5f59c4542e7286f05b663c499066d5d6a42'
         custom-rule-file: '.github/falco/rules/custom_rules.yaml'
